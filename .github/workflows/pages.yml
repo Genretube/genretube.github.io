@@ -1,0 +1,30 @@
+# Builds the website from the private build repo's site/ folder and publishes it to GitHub Pages.
+name: Publish website
+on:
+  workflow_dispatch:
+permissions:
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Fetch site
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_READ }}
+          SRC: ${{ secrets.PRIVATE_REPO }}
+        run: |
+          gh api repos/$SRC/tarball/main > src.tgz
+          mkdir src && tar -xzf src.tgz -C src --strip-components=1
+          mv src/site public && touch public/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4
